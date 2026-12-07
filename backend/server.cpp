@@ -271,7 +271,7 @@ std::string buildResponse(int statusCode, const std::string& statusText,
     ss << "Content-Type: " << contentType << "\r\n";
     ss << "Content-Length: " << body.length() << "\r\n";
     ss << "Access-Control-Allow-Origin: *\r\n";
-    ss << "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n";
+    ss << "Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\n";
     ss << "Access-Control-Allow-Headers: Content-Type, Authorization\r\n";
     ss << "Connection: close\r\n\r\n";
     ss << body;
@@ -322,6 +322,73 @@ std::string handleRequest(const HttpRequest& req) {
         } else {
             return buildResponse(400, "Bad Request", "{\"error\":\"Failed to insert subreddit. Parent may not exist or name is duplicate.\"}");
         }
+    }
+
+    // Endpoint: DELETE /api/subreddits?name=<name> -> Deletes a community (and its subtree) from N-ary tree
+    if (req.method == "DELETE" && req.path == "/api/subreddits") {
+        std::string subName = "";
+        size_t namePos = req.queryString.find("name=");
+        if (namePos != std::string::npos) {
+            size_t ampPos = req.queryString.find('&', namePos);
+            std::string rawName = (ampPos == std::string::npos)
+                                ? req.queryString.substr(namePos + 5)
+                                : req.queryString.substr(namePos + 5, ampPos - (namePos + 5));
+            subName = urlDecode(rawName);
+        }
+
+        if (subName.empty() || subName == "all") {
+            return buildResponse(400, "Bad Request", "{\"error\":\"Cannot delete root 'all' or missing subreddit name.\"}");
+        }
+
+        std::vector<std::string> deletedNames;
+        if (!g_subredditTree.deleteSubreddit(subName, deletedNames)) {
+            return buildResponse(404, "Not Found", "{\"error\":\"Subreddit not found.\"}");
+        }
+
+        // Remove all posts belonging to any deleted community in the subtree
+        g_allPosts.erase(
+            std::remove_if(g_allPosts.begin(), g_allPosts.end(), [&deletedNames](const Post& p) {
+                return std::find(deletedNames.begin(), deletedNames.end(), p.subreddit) != deletedNames.end();
+            }),
+            g_allPosts.end()
+        );
+
+        // Rebuild search index and trending priority queue so deleted posts don't linger
+        g_searchEngine.rebuildIndex(g_allPosts);
+        g_trendingQueue.rebuildHeap(g_allPosts, getCurrentTimestamp());
+
+        std::ostringstream ss;
+        ss << "{\"success\":true,\"deletedCount\":" << deletedNames.size() << ",\"deleted\":[";
+        for (size_t i = 0; i < deletedNames.size(); ++i) {
+            ss << "\"" << escapeJsonString(deletedNames[i]) << "\"";
+            if (i + 1 < deletedNames.size()) ss << ",";
+        }
+        ss << "]}";
+        return buildResponse(200, "OK", ss.str());
+    }
+
+    // Endpoint: POST /api/subreddits/membership -> Join or leave a subreddit
+    if (req.method == "POST" && req.path == "/api/subreddits/membership") {
+        std::string name = extractJsonString(req.body, "name");
+        std::string action = extractJsonString(req.body, "action"); // "join" or "leave"
+
+        if (name.empty() || name == "all" || (action != "join" && action != "leave")) {
+            return buildResponse(400, "Bad Request", "{\"error\":\"Invalid subreddit name or action ('join' or 'leave').\"}");
+        }
+
+        int updatedMembers = 0;
+        bool updatedJoined = false;
+        if (!g_subredditTree.setMembership(name, action == "join", updatedMembers, updatedJoined)) {
+            return buildResponse(404, "Not Found", "{\"error\":\"Subreddit not found.\"}");
+        }
+
+        std::ostringstream ss;
+        ss << "{\"success\":true,"
+           << "\"name\":\"" << escapeJsonString(name) << "\","
+           << "\"joined\":" << (updatedJoined ? "true" : "false") << ","
+           << "\"members\":" << updatedMembers
+           << "}";
+        return buildResponse(200, "OK", ss.str());
     }
 
     // ------------------------------------------------------------------------

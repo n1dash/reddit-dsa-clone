@@ -1,0 +1,13 @@
+backend terminal - 
+
+cd backend
+.\server.exe
+
+frontend terminal - 
+
+cd frontend
+npm run dev
+
+launch the localhost on your browser
+
+ctrl + c , both terminals when it is over, both terminals are in vscode terminal

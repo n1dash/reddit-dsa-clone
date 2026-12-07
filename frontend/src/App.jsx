@@ -78,13 +78,15 @@ export default function App() {
 
   useEffect(() => {
     loadPosts();
+  }, [activeSubreddit, activeFilter]);
 
+  useEffect(() => {
     // Update active subreddit info
     if (subredditsFlat.length > 0) {
       const found = subredditsFlat.find(s => s.name === activeSubreddit);
       setActiveSubredditInfo(found || { name: activeSubreddit, title: activeSubreddit, members: 54000000 });
     }
-  }, [activeSubreddit, activeFilter]);
+  }, [activeSubreddit, subredditsFlat]);
 
   // Handle selecting a subreddit in the N-ary tree
   const handleSelectSubreddit = (name) => {
@@ -139,6 +141,44 @@ export default function App() {
     handleSelectSubreddit(newSubName);
   };
 
+  // Handle deleting a community (and its subtree) from the N-ary tree
+  const handleDeleteSubreddit = async (subName) => {
+    if (!subName || subName === 'all') return;
+    const confirmed = window.confirm(
+      `Delete r/${subName} and any child communities under it? This will also remove its posts.`
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await api.deleteSubreddit(subName);
+      await loadInitialData();
+      const deletedList = res.deleted || [subName];
+      if (deletedList.includes(activeSubreddit)) {
+        handleSelectSubreddit('all');
+      } else {
+        loadPosts();
+      }
+    } catch (err) {
+      console.error('Error deleting subreddit:', err);
+    }
+  };
+
+  // Handle joining or leaving a subreddit
+  const handleToggleMembership = async (subName, currentlyJoined) => {
+    if (!subName || subName === 'all') return;
+    try {
+      await api.toggleSubredditMembership(subName, currentlyJoined ? 'leave' : 'join');
+      const [tree, flat] = await Promise.all([
+        api.getSubredditTree(),
+        api.getAllSubredditsFlat()
+      ]);
+      setTreeData(tree);
+      setSubredditsFlat(flat);
+    } catch (err) {
+      console.error('Error updating subreddit membership:', err);
+    }
+  };
+
   // Handle selecting a search result from Hash Table dropdown
   const handleSearchSelect = (post) => {
     setPosts([post]);
@@ -173,6 +213,7 @@ export default function App() {
           activeSubreddit={activeSubreddit}
           onSelectSubreddit={handleSelectSubreddit}
           onOpenCreateSubreddit={() => setIsCreateSubredditOpen(true)}
+          onDeleteSubreddit={handleDeleteSubreddit}
           treeStats={dsaStats?.naryTree}
         />
 
@@ -202,6 +243,8 @@ export default function App() {
           leaderboard={leaderboard}
           activeSubredditInfo={activeSubredditInfo}
           onVoteRecorded={handleVoteSuccess}
+          onDeleteSubreddit={handleDeleteSubreddit}
+          onToggleMembership={handleToggleMembership}
           heapStats={dsaStats?.maxHeap}
         />
       </div>

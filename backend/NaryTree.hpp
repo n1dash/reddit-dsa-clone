@@ -6,6 +6,7 @@
 #include <queue>
 #include <sstream>
 #include <iostream>
+#include <algorithm>
 #include "models.hpp"
 
 // ============================================================================
@@ -39,13 +40,14 @@ struct SubredditNode {
     std::string title;         // Display title (e.g. "C++ Programming Community")
     std::string description;   // Detailed summary of the community
     int members;               // Active members count
+    bool joined;               // Whether the current user is a member of this community
     std::string icon;          // Emoji or icon identifier
     SubredditNode* parent;     // Pointer to parent node (allows upward traversal for breadcrumbs)
     std::vector<SubredditNode*> children; // Pointers to N child subreddits
 
     // Step 1: Constructor initializes node values and sets parent to nullptr by default
-    SubredditNode(std::string n, std::string t, std::string d, int m, std::string ic = "🌐")
-        : name(n), title(t), description(d), members(m), icon(ic), parent(nullptr) {}
+    SubredditNode(std::string n, std::string t, std::string d, int m, std::string ic = "🌐", bool j = true)
+        : name(n), title(t), description(d), members(m), joined(j), icon(ic), parent(nullptr) {}
 };
 
 // Class managing the N-ary Tree of Subreddits
@@ -96,6 +98,7 @@ private:
         ss << "\"title\":\"" << escapeJsonString(node->title) << "\",";
         ss << "\"description\":\"" << escapeJsonString(node->description) << "\",";
         ss << "\"members\":" << node->members << ",";
+        ss << "\"joined\":" << (node->joined ? "true" : "false") << ",";
         ss << "\"icon\":\"" << escapeJsonString(node->icon) << "\",";
         ss << "\"parent\":\"" << (node->parent ? escapeJsonString(node->parent->name) : "") << "\",";
         ss << "\"children\":[";
@@ -115,6 +118,15 @@ private:
         list.push_back({node, depth});
         for (SubredditNode* child : node->children) {
             collectFlattened(child, depth + 1, list);
+        }
+    }
+
+    // Helper: Collect all subtree node names before deleting a subtree
+    void collectSubtreeNames(SubredditNode* node, std::vector<std::string>& names) {
+        if (!node) return;
+        names.push_back(node->name);
+        for (SubredditNode* child : node->children) {
+            collectSubtreeNames(child, names);
         }
     }
 
@@ -177,6 +189,62 @@ public:
         return true;
     }
 
+    // Step 4.6: Delete a subreddit node and its entire subtree from the N-ary tree
+    bool deleteSubreddit(const std::string& name, std::vector<std::string>& outDeletedNames) {
+        outDeletedNames.clear();
+        if (name.empty() || name == "all") {
+            std::cerr << "[N-ary Tree Error]: Cannot delete root subreddit 'all'." << std::endl;
+            return false;
+        }
+
+        SubredditNode* target = findDFS(root, name);
+        if (!target || !target->parent) {
+            std::cerr << "[N-ary Tree Error]: Subreddit '" << name << "' not found for deletion." << std::endl;
+            return false;
+        }
+
+        // Collect names of target and all descendant subreddits for post/index cleanup
+        collectSubtreeNames(target, outDeletedNames);
+
+        // Detach target from its parent's children vector
+        auto& siblings = target->parent->children;
+        siblings.erase(std::remove(siblings.begin(), siblings.end(), target), siblings.end());
+
+        // Recursively free target and all its children (Post-Order Traversal)
+        destroyTree(target);
+        totalNodes -= static_cast<int>(outDeletedNames.size());
+
+        std::cout << "[N-ary Tree Success]: Deleted 'r/" << name << "' and "
+                  << (outDeletedNames.size() - 1) << " child sub-communities." << std::endl;
+        return true;
+    }
+
+    // Step 4.7: Join or leave a subreddit (updates membership state and member count)
+    bool setMembership(const std::string& name, bool join, int& outMembers, bool& outJoined) {
+        if (name.empty() || name == "all") {
+            return false;
+        }
+
+        SubredditNode* target = findDFS(root, name);
+        if (!target) {
+            return false;
+        }
+
+        if (join && !target->joined) {
+            target->joined = true;
+            target->members += 1;
+        } else if (!join && target->joined) {
+            target->joined = false;
+            if (target->members > 0) {
+                target->members -= 1;
+            }
+        }
+
+        outMembers = target->members;
+        outJoined = target->joined;
+        return true;
+    }
+
     // Step 5: Search for a subreddit by its unique name
     SubredditNode* findSubreddit(const std::string& name) {
         return findDFS(root, name);
@@ -225,6 +293,7 @@ public:
                << "\"title\":\"" << escapeJsonString(node->title) << "\","
                << "\"description\":\"" << escapeJsonString(node->description) << "\","
                << "\"members\":" << node->members << ","
+               << "\"joined\":" << (node->joined ? "true" : "false") << ","
                << "\"icon\":\"" << escapeJsonString(node->icon) << "\","
                << "\"depth\":" << depth << ","
                << "\"parent\":\"" << (node->parent ? escapeJsonString(node->parent->name) : "") << "\""

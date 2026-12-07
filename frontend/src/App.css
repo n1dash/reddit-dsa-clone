@@ -1915,3 +1915,82 @@
   from { opacity: 0; transform: translateY(-4px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* ==========================================================================
+   10. COMMUNITY LEAVE & DELETE CONTROLS
+   ========================================================================== */
+.btn-delete-node {
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.tree-node-row:hover .btn-delete-node {
+  opacity: 1;
+}
+
+.btn-delete-node:hover {
+  color: #ff4d4f;
+  background-color: rgba(255, 77, 79, 0.12);
+}
+
+.community-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.btn-leave-community,
+.btn-join-community,
+.btn-delete-community {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.btn-leave-community {
+  flex: 1;
+  background-color: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.btn-leave-community:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.btn-join-community {
+  flex: 1;
+  background-color: var(--reddit-orange);
+  color: #ffffff;
+}
+
+.btn-join-community:hover {
+  filter: brightness(1.1);
+}
+
+.btn-delete-community {
+  background-color: rgba(255, 77, 79, 0.12);
+  color: #ff4d4f;
+  border: 1px solid rgba(255, 77, 79, 0.3);
+}
+
+.btn-delete-community:hover {
+  background-color: rgba(255, 77, 79, 0.22);
+}

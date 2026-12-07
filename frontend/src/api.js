@@ -31,6 +31,30 @@ export const api = {
     return res.json();
   },
 
+  deleteSubreddit: async (name) => {
+    const res = await fetch(`${API_BASE_URL}/subreddits?name=${encodeURIComponent(name)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to delete subreddit');
+    }
+    return res.json();
+  },
+
+  toggleSubredditMembership: async (name, action) => {
+    const res = await fetch(`${API_BASE_URL}/subreddits/membership`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, action }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to update subreddit membership');
+    }
+    return res.json();
+  },
+
   // Feature 2: Karma Ranking (Max Heap)
   getKarmaLeaderboard: async () => {
     const res = await fetch(`${API_BASE_URL}/karma/leaderboard`);

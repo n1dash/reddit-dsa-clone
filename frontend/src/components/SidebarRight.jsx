@@ -7,7 +7,10 @@ import {
   Info, 
   Zap,
   Award,
-  Crown
+  Crown,
+  LogOut,
+  UserPlus,
+  Trash2
 } from 'lucide-react';
 import { api } from '../api';
 
@@ -15,6 +18,8 @@ export default function SidebarRight({
   leaderboard, 
   activeSubredditInfo, 
   onVoteRecorded,
+  onDeleteSubreddit,
+  onToggleMembership,
   heapStats 
 }) {
   const [boostingUser, setBoostingUser] = useState(null);
@@ -75,6 +80,40 @@ export default function SidebarRight({
               <span className="meta-lbl">Parent Node</span>
             </div>
           </div>
+
+          {activeSubredditInfo.name !== 'all' && (
+            <div className="community-actions-row">
+              {onToggleMembership && (
+                <button
+                  className={activeSubredditInfo.joined === false ? 'btn-join-community' : 'btn-leave-community'}
+                  onClick={() => onToggleMembership(activeSubredditInfo.name, activeSubredditInfo.joined !== false)}
+                >
+                  {activeSubredditInfo.joined === false ? (
+                    <>
+                      <UserPlus size={14} />
+                      <span>Join r/{activeSubredditInfo.name}</span>
+                    </>
+                  ) : (
+                    <>
+                      <LogOut size={14} />
+                      <span>Leave r/{activeSubredditInfo.name}</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {onDeleteSubreddit && (
+                <button
+                  className="btn-delete-community"
+                  title={`Delete r/${activeSubredditInfo.name}`}
+                  onClick={() => onDeleteSubreddit(activeSubredditInfo.name)}
+                >
+                  <Trash2 size={14} />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 

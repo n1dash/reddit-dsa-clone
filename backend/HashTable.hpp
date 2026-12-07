@@ -220,6 +220,20 @@ public:
         return ss.str();
     }
 
+    // Step 11: Clear all entries from the hash table
+    void clear() {
+        for (size_t i = 0; i < tableCapacity; ++i) {
+            HashNode<std::string, V>* current = buckets[i];
+            while (current != nullptr) {
+                HashNode<std::string, V>* nextNode = current->next;
+                delete current;
+                current = nextNode;
+            }
+            buckets[i] = nullptr;
+        }
+        numElements = 0;
+    }
+
     size_t size() const { return numElements; }
 };
 
@@ -301,6 +315,15 @@ public:
         std::cout << "[Hash Table Indexed]: Post #" << post.id << " ('" 
                   << post.title.substr(0, std::min<size_t>(post.title.length(), 25)) 
                   << "...') indexed with " << allTokens.size() << " keywords." << std::endl;
+    }
+
+    // Step 1.5: Rebuild entire search index from remaining posts (used after community deletion)
+    void rebuildIndex(const std::vector<Post>& posts) {
+        invertedIndex.clear();
+        postStore.clear();
+        for (const auto& post : posts) {
+            indexPost(post);
+        }
     }
 
     // Step 2: Search posts by query string in O(1) hash lookup per token

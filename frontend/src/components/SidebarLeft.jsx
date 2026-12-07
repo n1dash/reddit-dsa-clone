@@ -7,7 +7,8 @@ import {
   Layers, 
   Compass, 
   Sparkles,
-  Users
+  Users,
+  Trash2
 } from 'lucide-react';
 
 // Recursive Tree Node Item for N-ary Tree rendering
@@ -15,6 +16,7 @@ function SubredditTreeNode({
   node, 
   activeSubreddit, 
   onSelectSubreddit, 
+  onDeleteSubreddit,
   depth = 0 
 }) {
   const [isExpanded, setIsExpanded] = useState(true);
@@ -57,6 +59,20 @@ function SubredditTreeNode({
             </span>
           )}
         </div>
+
+        {/* Delete button for non-root communities */}
+        {node.name !== 'all' && onDeleteSubreddit && (
+          <button
+            className="btn-delete-node"
+            title={`Delete r/${node.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDeleteSubreddit(node.name);
+            }}
+          >
+            <Trash2 size={12} />
+          </button>
+        )}
       </div>
 
       {/* Render N Children recursively */}
@@ -68,6 +84,7 @@ function SubredditTreeNode({
               node={child}
               activeSubreddit={activeSubreddit}
               onSelectSubreddit={onSelectSubreddit}
+              onDeleteSubreddit={onDeleteSubreddit}
               depth={depth + 1}
             />
           ))}
@@ -82,6 +99,7 @@ export default function SidebarLeft({
   activeSubreddit, 
   onSelectSubreddit, 
   onOpenCreateSubreddit,
+  onDeleteSubreddit,
   treeStats
 }) {
   return (
@@ -131,6 +149,7 @@ export default function SidebarLeft({
               node={treeData}
               activeSubreddit={activeSubreddit}
               onSelectSubreddit={onSelectSubreddit}
+              onDeleteSubreddit={onDeleteSubreddit}
               depth={0}
             />
           ) : (
