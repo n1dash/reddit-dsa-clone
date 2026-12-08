@@ -21,9 +21,27 @@
 #include <cstring>
 #include <cstdlib>
 
-// Windows Networking Sockets API
+// Cross-platform Sockets API (Winsock2 on Windows, POSIX sockets on Linux/Docker)
+#ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
+using SocketType = SOCKET;
+using SockLenType = int;
+constexpr SocketType INVALID_SOCK = INVALID_SOCKET;
+constexpr int SOCK_ERR = SOCKET_ERROR;
+inline void closeSocket(SocketType s) { closesocket(s); }
+#else
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <unistd.h>
+#include <cerrno>
+using SocketType = int;
+using SockLenType = socklen_t;
+constexpr SocketType INVALID_SOCK = -1;
+constexpr int SOCK_ERR = -1;
+inline void closeSocket(SocketType s) { close(s); }
+#endif
 
 // Include our custom DSA header files
 #include "models.hpp"
@@ -653,7 +671,8 @@ int main() {
     // Step 4.1: Seed all 4 core data structures with realistic Reddit data
     seedRedditData();
 
-    // Step 4.2: Initialize Windows Sockets API (WSAStartup)
+    // Step 4.2: Initialize Windows Sockets API (Winsock only)
+#ifdef _WIN32
     WSADATA wsaData;
     int wsaResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
     if (wsaResult != 0) {
@@ -661,37 +680,45 @@ int main() {
         return 1;
     }
     std::cout << "[Winsock]: Initialized successfully." << std::endl;
+#endif
 
     // Step 4.3: Create server listening socket (AF_INET = IPv4, SOCK_STREAM = TCP)
-    SOCKET serverSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (serverSocket == INVALID_SOCKET) {
-        std::cerr << "[Fatal Error]: Could not create socket: " << WSAGetLastError() << std::endl;
+    SocketType serverSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (serverSocket == INVALID_SOCK) {
+        std::cerr << "[Fatal Error]: Could not create socket." << std::endl;
+#ifdef _WIN32
         WSACleanup();
+#endif
         return 1;
     }
 
     // Step 4.4: Allow socket address reuse (SO_REUSEADDR)
-    BOOL optVal = TRUE;
+    int optVal = 1;
     setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR, (const char*)&optVal, sizeof(optVal));
 
     // Step 4.5: Bind socket to local IP address and target port (8080)
     sockaddr_in serverAddr;
+    std::memset(&serverAddr, 0, sizeof(serverAddr));
     serverAddr.sin_family = AF_INET;
     serverAddr.sin_addr.s_addr = INADDR_ANY; // Accept connections on any local network interface
     serverAddr.sin_port = htons(SERVER_PORT);
 
-    if (bind(serverSocket, (sockaddr*)&serverAddr, sizeof(serverAddr)) == SOCKET_ERROR) {
-        std::cerr << "[Fatal Error]: Bind failed on port " << SERVER_PORT << ": " << WSAGetLastError() << std::endl;
-        closesocket(serverSocket);
+    if (bind(serverSocket, (sockaddr*)&serverAddr, sizeof(serverAddr)) == SOCK_ERR) {
+        std::cerr << "[Fatal Error]: Bind failed on port " << SERVER_PORT << std::endl;
+        closeSocket(serverSocket);
+#ifdef _WIN32
         WSACleanup();
+#endif
         return 1;
     }
 
     // Step 4.6: Start listening for incoming connections
-    if (listen(serverSocket, SOMAXCONN) == SOCKET_ERROR) {
-        std::cerr << "[Fatal Error]: Listen failed: " << WSAGetLastError() << std::endl;
-        closesocket(serverSocket);
+    if (listen(serverSocket, SOMAXCONN) == SOCK_ERR) {
+        std::cerr << "[Fatal Error]: Listen failed." << std::endl;
+        closeSocket(serverSocket);
+#ifdef _WIN32
         WSACleanup();
+#endif
         return 1;
     }
 
@@ -703,11 +730,11 @@ int main() {
 
     while (true) {
         sockaddr_in clientAddr;
-        int clientLen = sizeof(clientAddr);
-        SOCKET clientSocket = accept(serverSocket, (sockaddr*)&clientAddr, &clientLen);
+        SockLenType clientLen = sizeof(clientAddr);
+        SocketType clientSocket = accept(serverSocket, (sockaddr*)&clientAddr, &clientLen);
 
-        if (clientSocket == INVALID_SOCKET) {
-            std::cerr << "[Server Warning]: accept() failed: " << WSAGetLastError() << std::endl;
+        if (clientSocket == INVALID_SOCK) {
+            std::cerr << "[Server Warning]: accept() failed." << std::endl;
             continue;
         }
 
@@ -733,11 +760,13 @@ int main() {
         }
 
         // Close connection for this HTTP/1.1 request
-        closesocket(clientSocket);
+        closeSocket(clientSocket);
     }
 
     // Step 4.8: Clean up socket and Winsock resources upon shutdown
-    closesocket(serverSocket);
+    closeSocket(serverSocket);
+#ifdef _WIN32
     WSACleanup();
+#endif
     return 0;
 }
