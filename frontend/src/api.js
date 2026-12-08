@@ -106,6 +106,17 @@ export const api = {
     return res.json();
   },
 
+  deletePost: async (postId) => {
+    const res = await fetch(`${API_BASE_URL}/posts?id=${encodeURIComponent(postId)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to delete post');
+    }
+    return res.json();
+  },
+
   // Diagnostic Stats for All 4 DSA Structures
   getDsaStats: async () => {
     const res = await fetch(`${API_BASE_URL}/dsa/stats`);

@@ -552,6 +552,47 @@ std::string handleRequest(const HttpRequest& req) {
         return buildResponse(201, "Created", postToJson(newPost));
     }
 
+    // Endpoint: DELETE /api/posts?id=<id> -> Delete a single post
+    // Removes post from repository, rebuilds Hash Table index and Trending Heap!
+    if (req.method == "DELETE" && req.path == "/api/posts") {
+        int postId = 0;
+        size_t idPos = req.queryString.find("id=");
+        if (idPos != std::string::npos) {
+            size_t ampPos = req.queryString.find('&', idPos);
+            std::string rawId = (ampPos == std::string::npos)
+                              ? req.queryString.substr(idPos + 3)
+                              : req.queryString.substr(idPos + 3, ampPos - (idPos + 3));
+            try {
+                postId = std::stoi(urlDecode(rawId));
+            } catch (...) {
+                postId = 0;
+            }
+        }
+
+        if (postId <= 0) {
+            return buildResponse(400, "Bad Request", "{\"error\":\"Missing or invalid post id\"}");
+        }
+
+        auto oldSize = g_allPosts.size();
+        g_allPosts.erase(
+            std::remove_if(g_allPosts.begin(), g_allPosts.end(), [postId](const Post& p) {
+                return p.id == postId;
+            }),
+            g_allPosts.end()
+        );
+
+        if (g_allPosts.size() == oldSize) {
+            return buildResponse(404, "Not Found", "{\"error\":\"Post not found\"}");
+        }
+
+        g_searchEngine.rebuildIndex(g_allPosts);
+        g_trendingQueue.rebuildHeap(g_allPosts, getCurrentTimestamp());
+
+        std::ostringstream ss;
+        ss << "{\"success\":true,\"deletedId\":" << postId << "}";
+        return buildResponse(200, "OK", ss.str());
+    }
+
     // ------------------------------------------------------------------------
     // DSA INSPECTOR STATS ENDPOINT
     // ------------------------------------------------------------------------

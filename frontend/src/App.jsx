@@ -112,6 +112,19 @@ export default function App() {
     await loadPosts();
   };
 
+  const handleDeletePost = async (post) => {
+    const confirmed = window.confirm(`Delete post "${post.title}"?`);
+    if (!confirmed) return;
+
+    try {
+      await api.deletePost(post.id);
+      await loadInitialData();
+      await loadPosts();
+    } catch (err) {
+      console.error('Error deleting post:', err);
+    }
+  };
+
   const handleSubredditCreated = async (newSubName) => {
     const [tree, flat] = await Promise.all([
       api.getSubredditTree(),
@@ -207,6 +220,7 @@ export default function App() {
             activeFilter={activeFilter}
             setActiveFilter={setActiveFilter}
             onVoteSuccess={handleVoteSuccess}
+            onDeletePost={handleDeletePost}
             searchActiveQuery={searchActiveQuery}
             onClearSearch={handleClearSearch}
           />

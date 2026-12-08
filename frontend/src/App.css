@@ -751,6 +751,11 @@
   background: #dfe4e7;
 }
 
+.post-action-btn.delete-btn:hover {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .post-dsa-meta {
   font-size: 0.72rem;
   color: var(--text-muted);

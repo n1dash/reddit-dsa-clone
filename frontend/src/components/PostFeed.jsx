@@ -7,7 +7,8 @@ import {
   Flame,
   FolderTree,
   Sparkles,
-  Check
+  Check,
+  Trash2
 } from 'lucide-react';
 import { api } from '../api';
 
@@ -17,6 +18,7 @@ export default function PostFeed({
   activeFilter,
   setActiveFilter,
   onVoteSuccess,
+  onDeletePost,
   searchActiveQuery,
   onClearSearch
 }) {
@@ -166,6 +168,17 @@ export default function PostFeed({
                       {copiedId === post.id ? <Check size={15} /> : <Share2 size={15} />}
                       <span>{copiedId === post.id ? 'Copied' : 'Share'}</span>
                     </button>
+
+                    {onDeletePost && (
+                      <button
+                        className="post-action-btn delete-btn"
+                        onClick={() => onDeletePost(post)}
+                        title="Delete this post"
+                      >
+                        <Trash2 size={15} />
+                        <span>Delete</span>
+                      </button>
+                    )}
                   </div>
 
                   <span className="post-dsa-meta">
