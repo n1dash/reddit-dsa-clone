@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Hash, Sparkles, Send } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Hash, Send } from 'lucide-react';
 import { api } from '../api';
 
 export default function CreatePostModal({ 
@@ -11,11 +11,20 @@ export default function CreatePostModal({
 }) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [subreddit, setSubreddit] = useState(activeSubreddit || 'programming');
+  const [subreddit, setSubreddit] = useState(
+    activeSubreddit && activeSubreddit !== 'all' ? activeSubreddit : 'programming'
+  );
   const [flair, setFlair] = useState('Discussion');
   const [author, setAuthor] = useState('curious_redditor');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setSubreddit(activeSubreddit && activeSubreddit !== 'all' ? activeSubreddit : 'programming');
+      setError('');
+    }
+  }, [isOpen, activeSubreddit]);
 
   if (!isOpen) return null;
 
@@ -37,6 +46,8 @@ export default function CreatePostModal({
         author: author.trim() || 'curious_redditor'
       });
 
+      setTitle('');
+      setContent('');
       if (onPostCreated) {
         onPostCreated(newPost);
       }

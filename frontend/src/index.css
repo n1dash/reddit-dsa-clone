@@ -1,35 +1,34 @@
 :root {
-  /* Backgrounds — deep charcoal scale */
-  --bg-primary:    #0d0f10;
-  --bg-secondary:  #161718;
-  --bg-card:       #1c1d1e;
-  --bg-tertiary:   #242526;
-  --bg-hover:      #1f2122;
+  /* Light-mode Reddit surface scale */
+  --bg-primary:    #ffffff;
+  --bg-secondary:  #ffffff;
+  --bg-card:       #f6f8f9;
+  --bg-tertiary:   #eaedef;
+  --bg-hover:      #f2f4f5;
   /* Borders */
-  --border-color:  #2d2f30;
-  --border-light:  #3a3c3e;
+  --border-color:  #e5e7eb;
+  --border-light:  #d1d5db;
   /* Text */
-  --text-primary:  #d7dadc;
-  --text-secondary:#9a9b9c;
-  --text-muted:    #55575a;
+  --text-primary:  #0f1a1c;
+  --text-secondary:#576f76;
+  --text-muted:    #82959b;
   /* Brand */
   --reddit-orange:       #ff4500;
-  --reddit-orange-hover: #d93a00;
-  --reddit-orange-muted: rgba(255, 69, 0, 0.12);
-  --reddit-blue:   #7193ff;
-  --reddit-gold:   #ffd700;
-  --reddit-silver: #c0c0c0;
-  --reddit-bronze: #cd7f32;
-  --accent-purple: #9d4edd;
-  --accent-green:  #00ba7c;
+  --reddit-orange-hover: #d93900;
+  --reddit-orange-muted: rgba(255, 69, 0, 0.1);
+  --reddit-blue:   #0079d3;
+  --reddit-gold:   #d97706;
+  --reddit-silver: #64748b;
+  --reddit-bronze: #b45309;
+  --accent-green:  #0e8a5f;
   /* Layout */
-  --header-height:        52px;
-  --sidebar-left-width:   252px;
-  --sidebar-right-width:  312px;
+  --header-height:       56px;
+  --sidebar-left-width:  256px;
+  --sidebar-right-width: 312px;
   /* Radii */
-  --radius-sm:   4px;
-  --radius-md:   8px;
-  --radius-lg:   12px;
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
   --radius-full: 9999px;
   /* Type */
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
@@ -68,10 +67,9 @@ select {
   font-family: inherit;
 }
 
-/* Scrollbar customization */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -79,10 +77,10 @@ select {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-light);
+  background: #d1d5db;
   border-radius: var(--radius-full);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
+  background: #9ca3af;
 }

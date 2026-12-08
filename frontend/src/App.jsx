@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import './App.css';
 import Header from './components/Header';
 import SidebarLeft from './components/SidebarLeft';
 import SidebarRight from './components/SidebarRight';
-import TrendingBar from './components/TrendingBar';
 import PostFeed from './components/PostFeed';
 import CreatePostModal from './components/CreatePostModal';
 import CreateSubredditModal from './components/CreateSubredditModal';
@@ -14,38 +13,35 @@ export default function App() {
   const [treeData, setTreeData] = useState(null);
   const [subredditsFlat, setSubredditsFlat] = useState([]);
   const [activeSubreddit, setActiveSubreddit] = useState('all');
-  const [activeSubredditInfo, setActiveSubredditInfo] = useState(null);
 
   const [leaderboard, setLeaderboard] = useState([]);
-  const [trendingPosts, setTrendingPosts] = useState([]);
   const [posts, setPosts] = useState([]);
 
-  const [activeFilter, setActiveFilter] = useState('trending'); // 'trending', 'community', 'all'
+  const [activeFilter, setActiveFilter] = useState('trending');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchActiveQuery, setSearchActiveQuery] = useState('');
 
   const [dsaStats, setDsaStats] = useState(null);
   const [currentUserKarma, setCurrentUserKarma] = useState(18450);
+  const [backendError, setBackendError] = useState('');
 
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
   const [isCreateSubredditOpen, setIsCreateSubredditOpen] = useState(false);
   const [isDsaInspectorOpen, setIsDsaInspectorOpen] = useState(false);
 
-  // Load Tree, Leaderboard, Trending, and Subreddits
-  const loadInitialData = async () => {
+  const loadInitialData = useCallback(async () => {
     try {
-      const [tree, flat, board, trending, stats] = await Promise.all([
+      setBackendError('');
+      const [tree, flat, board, stats] = await Promise.all([
         api.getSubredditTree(),
         api.getAllSubredditsFlat(),
         api.getKarmaLeaderboard(),
-        api.getTrendingPosts(),
         api.getDsaStats()
       ]);
 
       setTreeData(tree);
       setSubredditsFlat(flat);
       setLeaderboard(board);
-      setTrendingPosts(trending);
       setDsaStats(stats);
 
       if (board && board.length > 0) {
@@ -53,15 +49,14 @@ export default function App() {
       }
     } catch (err) {
       console.error('Error loading initial data from C++ server:', err);
+      setBackendError('Unable to reach the C++ backend at http://localhost:8080.');
     }
-  };
+  }, []);
 
-  // Load Posts based on Active Subreddit and Filter
-  const loadPosts = async () => {
+  const loadPosts = useCallback(async () => {
     try {
       if (activeFilter === 'trending') {
         const trending = await api.getTrendingPosts();
-        setTrendingPosts(trending);
         setPosts(trending);
       } else {
         const subPosts = await api.getPosts(activeSubreddit);
@@ -70,67 +65,53 @@ export default function App() {
     } catch (err) {
       console.error('Error fetching posts:', err);
     }
-  };
-
-  useEffect(() => {
-    loadInitialData();
-  }, []);
-
-  useEffect(() => {
-    loadPosts();
   }, [activeSubreddit, activeFilter]);
 
   useEffect(() => {
-    // Update active subreddit info
-    if (subredditsFlat.length > 0) {
-      const found = subredditsFlat.find(s => s.name === activeSubreddit);
-      setActiveSubredditInfo(found || { name: activeSubreddit, title: activeSubreddit, members: 54000000 });
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadInitialData();
+  }, [loadInitialData]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadPosts();
+  }, [loadPosts]);
+
+  const activeSubredditInfo = useMemo(() => {
+    if (subredditsFlat.length === 0) return null;
+    const found = subredditsFlat.find((s) => s.name === activeSubreddit);
+    return found || { name: activeSubreddit, title: activeSubreddit, members: 54000000 };
   }, [activeSubreddit, subredditsFlat]);
 
-  // Handle selecting a subreddit in the N-ary tree
   const handleSelectSubreddit = (name) => {
     setActiveSubreddit(name);
     setSearchActiveQuery('');
     setSearchQuery('');
-    if (name === 'all') {
-      setActiveFilter('trending');
-    } else {
-      setActiveFilter('community');
-    }
+    setActiveFilter(name === 'all' ? 'trending' : 'community');
   };
 
-  // Handle vote completion (re-fetches Max Heap leaderboard and Priority Queue)
   const handleVoteSuccess = async () => {
     try {
-      const [board, trending, stats] = await Promise.all([
+      const [board, stats] = await Promise.all([
         api.getKarmaLeaderboard(),
-        api.getTrendingPosts(),
-        api.getDsaStats()
+        api.getDsaStats(),
+        loadPosts()
       ]);
       setLeaderboard(board);
-      setTrendingPosts(trending);
       setDsaStats(stats);
       if (board && board.length > 0) {
         setCurrentUserKarma(board[0].karma);
-      }
-
-      // If active filter is trending, update feed posts
-      if (activeFilter === 'trending') {
-        setPosts(trending);
       }
     } catch (err) {
       console.error('Error updating after vote:', err);
     }
   };
 
-  // Handle new post created
-  const handlePostCreated = async (newPost) => {
+  const handlePostCreated = async () => {
     await loadInitialData();
-    loadPosts();
+    await loadPosts();
   };
 
-  // Handle new subreddit created in N-ary tree
   const handleSubredditCreated = async (newSubName) => {
     const [tree, flat] = await Promise.all([
       api.getSubredditTree(),
@@ -141,7 +122,6 @@ export default function App() {
     handleSelectSubreddit(newSubName);
   };
 
-  // Handle deleting a community (and its subtree) from the N-ary tree
   const handleDeleteSubreddit = async (subName) => {
     if (!subName || subName === 'all') return;
     const confirmed = window.confirm(
@@ -163,7 +143,6 @@ export default function App() {
     }
   };
 
-  // Handle joining or leaving a subreddit
   const handleToggleMembership = async (subName, currentlyJoined) => {
     if (!subName || subName === 'all') return;
     try {
@@ -179,7 +158,6 @@ export default function App() {
     }
   };
 
-  // Handle selecting a search result from Hash Table dropdown
   const handleSearchSelect = (post) => {
     setPosts([post]);
     setSearchActiveQuery(post.title);
@@ -193,10 +171,8 @@ export default function App() {
 
   return (
     <div className="reddit-app-wrapper">
-      {/* Reddit Header */}
       <Header
         onSelectSubreddit={handleSelectSubreddit}
-        activeSubreddit={activeSubreddit}
         onOpenCreatePost={() => setIsCreatePostOpen(true)}
         onOpenDsaInspector={() => setIsDsaInspectorOpen(true)}
         onSearchSelect={handleSearchSelect}
@@ -205,9 +181,7 @@ export default function App() {
         currentUserKarma={currentUserKarma}
       />
 
-      {/* Main Reddit Layout with 3 Columns: Left Sidebar, Main Feed, Right Sidebar */}
       <div className="reddit-main-layout">
-        {/* Left Column: Subreddit Hierarchy (N-ary Tree) */}
         <SidebarLeft
           treeData={treeData}
           activeSubreddit={activeSubreddit}
@@ -217,28 +191,27 @@ export default function App() {
           treeStats={dsaStats?.naryTree}
         />
 
-        {/* Center Column: Trending Bar + Post Feed */}
         <main className="reddit-center-feed">
-          {/* Feature 4: Trending Posts (Heap / Priority Queue) */}
-          <TrendingBar
-            trendingPosts={trendingPosts}
-            onSelectPost={(p) => handleSearchSelect(p)}
-          />
+          {backendError && (
+            <div className="offline-banner">
+              <span>{backendError}</span>
+              <button className="btn-retry-banner" onClick={loadInitialData}>
+                Retry
+              </button>
+            </div>
+          )}
 
-          {/* Post Feed with Voting & DSA Tags */}
           <PostFeed
             posts={posts}
             activeSubreddit={activeSubreddit}
             activeFilter={activeFilter}
             setActiveFilter={setActiveFilter}
             onVoteSuccess={handleVoteSuccess}
-            onOpenCreatePost={() => setIsCreatePostOpen(true)}
             searchActiveQuery={searchActiveQuery}
             onClearSearch={handleClearSearch}
           />
         </main>
 
-        {/* Right Column: Karma Leaderboard (Max Heap) + Community Info */}
         <SidebarRight
           leaderboard={leaderboard}
           activeSubredditInfo={activeSubredditInfo}
@@ -249,7 +222,6 @@ export default function App() {
         />
       </div>
 
-      {/* Modals */}
       <CreatePostModal
         isOpen={isCreatePostOpen}
         onClose={() => setIsCreatePostOpen(false)}

@@ -37,6 +37,9 @@ export default function CreateSubredditModal({
         icon: icon.trim() || '🌐'
       });
 
+      setName('');
+      setTitle('');
+      setDescription('');
       if (onSubredditCreated) {
         onSubredditCreated(cleanName);
       }

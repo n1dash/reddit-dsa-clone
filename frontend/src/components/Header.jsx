@@ -1,22 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Search, 
-  Plus, 
-  Flame, 
-  Binary, 
-  Trophy, 
-  FolderTree, 
-  Hash, 
-  Sparkles,
-  ExternalLink,
-  ChevronDown
-} from 'lucide-react';
+import { Search, Plus, Binary } from 'lucide-react';
 import { api } from '../api';
 
-export default function Header({ 
-  onSelectSubreddit, 
-  activeSubreddit, 
-  onOpenCreatePost, 
+export default function Header({
+  onSelectSubreddit,
+  onOpenCreatePost,
   onOpenDsaInspector,
   onSearchSelect,
   searchQuery,
@@ -30,16 +18,15 @@ export default function Header({
 
   // Feature 3: Reddit Search via Hash Table Inverted Index
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      setShowDropdown(false);
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
       return;
     }
 
     const timer = setTimeout(async () => {
       try {
         setIsSearching(true);
-        const data = await api.searchPosts(searchQuery.trim());
+        const data = await api.searchPosts(trimmed);
         setSearchResults(data.results || []);
         setShowDropdown(true);
       } catch (err) {
@@ -63,72 +50,71 @@ export default function Header({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const handleInputChange = (e) => {
+    const val = e.target.value;
+    setSearchQuery(val);
+    if (!val.trim()) {
+      setSearchResults([]);
+      setShowDropdown(false);
+    }
+  };
+
   return (
     <header className="reddit-header">
-      {/* Left: Reddit Brand Logo & Subreddit badge */}
+      {/* Left: Reddit Brand Logo */}
       <div className="header-left">
         <div className="reddit-logo" onClick={() => onSelectSubreddit('all')}>
-          <div className="snoo-circle">
-            <svg viewBox="0 0 20 20" className="snoo-svg" fill="currentColor">
-              <circle cx="10" cy="10" r="10" fill="#FF4500" />
-              {/* Snoo face silhouette */}
-              <circle cx="7" cy="9.5" r="1.5" fill="#FFFFFF" />
-              <circle cx="13" cy="9.5" r="1.5" fill="#FFFFFF" />
-              <path d="M7 13.5 Q10 16 13 13.5" stroke="#FFFFFF" strokeWidth="1.4" fill="none" strokeLinecap="round" />
-              <circle cx="15.5" cy="4" r="1.2" fill="#FFFFFF" />
-              <path d="M10 6 L14 4" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
-            </svg>
-          </div>
+          <svg viewBox="0 0 20 20" className="snoo-svg" aria-hidden="true">
+            <circle cx="10" cy="10" r="10" fill="#FF4500" />
+            <circle cx="7" cy="9.5" r="1.4" fill="#FFFFFF" />
+            <circle cx="13" cy="9.5" r="1.4" fill="#FFFFFF" />
+            <path d="M7 13.5 Q10 15.8 13 13.5" stroke="#FFFFFF" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+            <circle cx="15.2" cy="4.2" r="1.2" fill="#FFFFFF" />
+            <path d="M10 6 L13.8 4.2" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
+          </svg>
           <span className="reddit-title">
             reddit<span className="dsa-pill">DSA</span>
           </span>
         </div>
-
-        {/* Current Subreddit Pill */}
-        <div className="current-sub-indicator" onClick={() => onSelectSubreddit('all')}>
-          <span className="community-icon">r/</span>
-          <span className="community-name">{activeSubreddit || 'all'}</span>
-          <ChevronDown size={14} className="chevron-icon" />
-        </div>
       </div>
 
-      {/* Center: Reddit Search Bar (Powered by Hash Table) */}
+      {/* Center: Pill Search Bar (Hash Table Inverted Index) */}
       <div className="header-search-container" ref={searchRef}>
         <div className="search-bar-wrapper">
-          <Search size={18} className="search-icon" />
+          <div className="search-snoo-badge" aria-hidden="true">
+            <Search size={13} color="#ffffff" />
+          </div>
           <input
             type="text"
             className="reddit-search-input"
-            placeholder="Search Reddit (Powered by Hash Table O(1) Inverted Index)..."
+            placeholder="Search Reddit"
+            title="Powered by C++ Hash Table O(1) Inverted Index"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={handleInputChange}
             onFocus={() => {
-              if (searchResults.length > 0) setShowDropdown(true);
+              if (searchQuery.trim() && searchResults.length > 0) {
+                setShowDropdown(true);
+              }
             }}
           />
-          <div className="search-dsa-badge" title="Hash Table separate chaining lookup">
-            <Hash size={12} />
-            <span>O(1) Hash</span>
-          </div>
         </div>
 
-        {/* Search Results Dropdown */}
-        {showDropdown && (
+        {showDropdown && searchQuery.trim() && (
           <div className="search-dropdown-menu">
             <div className="dropdown-header">
-              <span>Hash Table Matches for "{searchQuery}"</span>
-              <span className="dropdown-badge">{searchResults.length} posts found</span>
+              <span>Hash Table matches for "{searchQuery}"</span>
+              <span className="dropdown-badge">{searchResults.length} found</span>
             </div>
 
             {isSearching ? (
-              <div className="dropdown-loading">Looking up hash buckets...</div>
+              <div className="dropdown-loading">Searching hash buckets...</div>
             ) : searchResults.length === 0 ? (
-              <div className="dropdown-empty">No posts match this keyword in the hash table.</div>
+              <div className="dropdown-empty">No matching posts found.</div>
             ) : (
               <div className="dropdown-list">
                 {searchResults.map((post) => (
-                  <div 
-                    key={post.id} 
+                  <div
+                    key={post.id}
                     className="dropdown-item"
                     onClick={() => {
                       onSearchSelect(post);
@@ -137,7 +123,7 @@ export default function Header({
                   >
                     <div className="dropdown-item-header">
                       <span className="item-sub">r/{post.subreddit}</span>
-                      <span className="item-author">u/{post.author}</span>
+                      <span>u/{post.author}</span>
                       <span className="item-score">▲ {post.upvotes}</span>
                     </div>
                     <div className="dropdown-item-title">{post.title}</div>
@@ -149,21 +135,10 @@ export default function Header({
         )}
       </div>
 
-      {/* Right: Actions, Karma Display, DSA Inspector */}
+      {/* Right: Create, DSA Inspector, User Karma */}
       <div className="header-right">
-        {/* Create Post Button */}
-        <button 
-          className="btn-create-post" 
-          onClick={onOpenCreatePost}
-          title="Create a new post"
-        >
-          <Plus size={16} />
-          <span>Create</span>
-        </button>
-
-        {/* DSA Live Inspector Button */}
-        <button 
-          className="btn-dsa-inspector" 
+        <button
+          className="btn-pill-secondary"
           onClick={onOpenDsaInspector}
           title="Open DSA Visualizer & Diagnostics"
         >
@@ -171,13 +146,20 @@ export default function Header({
           <span>DSA Inspector</span>
         </button>
 
-        {/* User Karma Badge */}
+        <button
+          className="btn-pill-primary"
+          onClick={onOpenCreatePost}
+          title="Create a new post"
+        >
+          <Plus size={16} />
+          <span>Create</span>
+        </button>
+
         <div className="user-karma-badge" title="Your Karma (Managed by Max Heap)">
-          <div className="user-avatar-mini">🧙‍♂️</div>
+          <span className="user-avatar-mini">🧙‍♂️</span>
           <div className="user-karma-info">
             <span className="user-handle">u/satoshi_dev</span>
             <span className="user-karma-val">
-              <Sparkles size={11} className="karma-icon" />
               {currentUserKarma ? currentUserKarma.toLocaleString() : '18,450'} karma
             </span>
           </div>

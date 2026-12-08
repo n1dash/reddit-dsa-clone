@@ -1,15 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  X, 
-  Binary, 
-  FolderTree, 
-  Trophy, 
-  Hash, 
-  Flame, 
-  RefreshCw, 
-  CheckCircle2, 
-  Cpu, 
-  ArrowRight
+import {
+  X,
+  FolderTree,
+  Trophy,
+  Hash,
+  Flame,
+  RefreshCw,
+  Cpu
 } from 'lucide-react';
 import { api } from '../api';
 
