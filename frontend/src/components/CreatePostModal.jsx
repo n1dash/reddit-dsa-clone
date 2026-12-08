@@ -15,7 +15,7 @@ export default function CreatePostModal({
     activeSubreddit && activeSubreddit !== 'all' ? activeSubreddit : 'programming'
   );
   const [flair, setFlair] = useState('Discussion');
-  const [author, setAuthor] = useState('curious_redditor');
+  const [author, setAuthor] = useState('satoshi_dev');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 

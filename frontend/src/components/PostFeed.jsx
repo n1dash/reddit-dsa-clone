@@ -19,6 +19,8 @@ export default function PostFeed({
   setActiveFilter,
   onVoteSuccess,
   onDeletePost,
+  myPostIds = [],
+  currentUser = 'satoshi_dev',
   searchActiveQuery,
   onClearSearch
 }) {
@@ -169,11 +171,11 @@ export default function PostFeed({
                       <span>{copiedId === post.id ? 'Copied' : 'Share'}</span>
                     </button>
 
-                    {onDeletePost && (
+                    {onDeletePost && (post.author === currentUser || myPostIds.includes(post.id)) && (
                       <button
                         className="post-action-btn delete-btn"
                         onClick={() => onDeletePost(post)}
-                        title="Delete this post"
+                        title="Delete your post"
                       >
                         <Trash2 size={15} />
                         <span>Delete</span>

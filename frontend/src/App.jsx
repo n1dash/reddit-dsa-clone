@@ -28,6 +28,14 @@ export default function App() {
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
   const [isCreateSubredditOpen, setIsCreateSubredditOpen] = useState(false);
   const [isDsaInspectorOpen, setIsDsaInspectorOpen] = useState(false);
+  const [myPostIds, setMyPostIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('reddit_dsa_my_posts');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const loadInitialData = useCallback(async () => {
     try {
@@ -107,7 +115,18 @@ export default function App() {
     }
   };
 
-  const handlePostCreated = async () => {
+  const handlePostCreated = async (newPost) => {
+    if (newPost && newPost.id) {
+      setMyPostIds((prev) => {
+        const next = prev.includes(newPost.id) ? prev : [...prev, newPost.id];
+        try {
+          localStorage.setItem('reddit_dsa_my_posts', JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
+    }
     await loadInitialData();
     await loadPosts();
   };
@@ -117,11 +136,22 @@ export default function App() {
     if (!confirmed) return;
 
     try {
+      setBackendError('');
       await api.deletePost(post.id);
+      setMyPostIds((prev) => {
+        const next = prev.filter((id) => id !== post.id);
+        try {
+          localStorage.setItem('reddit_dsa_my_posts', JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
       await loadInitialData();
       await loadPosts();
     } catch (err) {
       console.error('Error deleting post:', err);
+      setBackendError(err.message || 'Failed to delete post.');
     }
   };
 
@@ -221,6 +251,8 @@ export default function App() {
             setActiveFilter={setActiveFilter}
             onVoteSuccess={handleVoteSuccess}
             onDeletePost={handleDeletePost}
+            myPostIds={myPostIds}
+            currentUser="satoshi_dev"
             searchActiveQuery={searchActiveQuery}
             onClearSearch={handleClearSearch}
           />
